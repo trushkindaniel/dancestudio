@@ -24,7 +24,8 @@ function canonicalRedirect(req, url) {
   const host = String(req.headers.host || '');
   let pathname = url.pathname;
   if (pathname === '/index.html') pathname = '/';
-  else if (pathname.endsWith('.html') && pathname !== '/404.html') pathname = pathname.slice(0, -5);
+  // файлы подтверждения прав (Яндекс Вебмастер, Google) должны открываться как есть, без редиректа
+  else if (pathname.endsWith('.html') && pathname !== '/404.html' && !/^\/(yandex_[0-9a-f]+|google[0-9a-f]+)\.html$/.test(pathname)) pathname = pathname.slice(0, -5);
   const wwwLess = host.toLowerCase().startsWith('www.') ? host.slice(4) : null;
   if (!wwwLess && pathname === url.pathname) return null;
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || 'https';

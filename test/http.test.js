@@ -151,6 +151,9 @@ test('SEO: дубли адресов уходят 301 на один адрес, 
     assert.equal(www.statusCode, 301);
     assert.equal(www.headers.location, 'https://example.ru/privacy?x=1');
     assert.equal((await get('/')).status, 200);
+    const ya = await get('/yandex_6474994cdeb2445c.html');
+    assert.equal(ya.status, 200, 'файл подтверждения Яндекс Вебмастера отдаётся без редиректа');
+    assert.match(await ya.text(), /Verification: 6474994cdeb2445c/);
     const robots = await get('/robots.txt');
     assert.equal(robots.status, 200);
     assert.match(await robots.text(), /Sitemap: https:\/\/.+\/sitemap\.xml/);
