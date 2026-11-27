@@ -962,6 +962,10 @@
       if (bound === false && dow === 6 && now.minutes + cfg.minLeadMinutes > lastStart) state.weekOffset = 1;
       $('priceDay').textContent = num(cfg.priceDay);
       $('pricePeak').textContent = num(cfg.pricePeak);
+      // цены в текстах внизу страницы (блок «Об аренде зала» и частые вопросы)
+      document.querySelectorAll('[data-price]').forEach(function (el) {
+        el.textContent = num(el.getAttribute('data-price') === 'peak' ? cfg.pricePeak : cfg.priceDay);
+      });
       $('formHint').textContent = (cfg.payment === 'transfer' ? 'Оплата переводом на следующем шаге.' : 'Оплата картой или через СБП прямо на сайте, форма ЮKassa.') +
         ' Слот держится ' + holdLabel(cfg.holdMinutes) + '.';
       if (!bound) { bind(); bound = true; resumeFromSbp(); }
