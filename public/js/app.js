@@ -528,10 +528,13 @@
     pollStatus(c.code, c.token, 0);
   }
 
+  function goal(name) { try { if (window.ym) ym(114713225, 'reachGoal', name); } catch (e) {} }
+
   function pollStatus(code, token, tries, via) {
     api('/api/book/' + code + '?token=' + token).then(function (r) {
       if (r.status === 'paid') {
         var sub = current && current.sub, mail = current && current.email;
+        goal('order_oplata');
         current = null;
         chip('Оплачено');
         $('payTitle').textContent = sub ? 'Постоянная бронь оформлена' : 'Бронь ' + code + ' подтверждена';
@@ -565,7 +568,7 @@
       $('eForm').innerHTML = 'Это демонстрация: постоянная бронь заработает, когда ЮKassa включит автоплатежи. После оплаты первого занятия клиент попадает в <a href="/subscription?demo=1">личный кабинет постоянной брони</a>.';
       return;
     }
-    var ranges = pickedRanges(), btn = $('submitBtn'), email = $('fEmail').value.trim();
+    var ranges = pickedRanges(), btn = $('submitBtn'), email = $('fEmail').value.trim(), isWeekly = weekly();
     btn.disabled = true; btn.textContent = 'Отправляем…';
     api('/api/book', {
       method: 'POST',
@@ -577,6 +580,7 @@
         recurring: weekly(), autopayConsent: weekly() && $('fAutopay').checked,
       },
     }).then(function (r) {
+      goal(isWeekly ? 'form_bron_weekly' : 'form_bron_razovo');
       state.picks = {};
       $('bookForm').reset();
       updateFreq();
