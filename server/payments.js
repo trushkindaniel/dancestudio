@@ -59,7 +59,7 @@ function paymentBody(cfg, b) {
       // чек приходит на почту, а если её нет — СМС на телефон (формат ЮKassa: 79001234567)
       customer: b.email ? { email: b.email } : { phone: ruPhone(b.phone) },
       items: [{
-        description: cut(b.receiptText || `Аренда танцевального зала, ${b.hoursCount} ч (бронь ${b.code})`, 128),
+        description: cut(b.receiptText || `Аренда зала, ${b.hoursCount} ч (бронь ${b.code})`, 128),
         quantity: '1.00',
         amount: money(b.total),
         vat_code: cfg.payment.vatCode,

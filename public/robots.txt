@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /api/
+Disallow: /subscription
+Allow: /
+
+Sitemap: https://xn--55-6kcaaazhu5br8a.xn--p1ai/sitemap.xml

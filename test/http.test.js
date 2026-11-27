@@ -125,12 +125,38 @@ test('лимитчик: окно скользит', () => {
 test('страницы 152-ФЗ: /privacy и /consent открываются без .html', async () => {
   const s = await start();
   try {
-    for (const [p, h] of [['/privacy', 'Политика обработки персональных данных'], ['/consent', 'Согласие на обработку персональных данных'], ['/privacy.html', 'Политика']]) {
+    for (const [p, h] of [['/privacy', 'Политика обработки персональных данных'], ['/consent', 'Согласие на обработку персональных данных']]) {
       const r = await fetch(s.base + p);
       assert.equal(r.status, 200, p);
       assert.ok((await r.text()).includes(h), p);
     }
     assert.equal((await fetch(s.base + '/nope')).status, 404);
+  } finally { await s.close(); }
+});
+
+test('SEO: дубли адресов уходят 301 на один адрес, robots.txt и sitemap.xml отдаются', async () => {
+  const s = await start();
+  const get = (p, headers = {}) => fetch(s.base + p, { redirect: 'manual', headers });
+  try {
+    for (const [p, to] of [['/index.html', '/'], ['/privacy.html', '/privacy'], ['/consent.html?a=1', '/consent?a=1']]) {
+      const r = await get(p);
+      assert.equal(r.status, 301, p);
+      assert.equal(r.headers.get('location'), to, p);
+    }
+    // fetch не даёт подменить Host, поэтому www проверяем через node:http
+    const www = await new Promise((resolve, reject) => {
+      const { port } = new URL(s.base);
+      http.get({ host: '127.0.0.1', port, path: '/privacy.html?x=1', headers: { Host: 'www.example.ru', 'X-Forwarded-Proto': 'https' } }, (r) => { r.resume(); resolve(r); }).on('error', reject);
+    });
+    assert.equal(www.statusCode, 301);
+    assert.equal(www.headers.location, 'https://example.ru/privacy?x=1');
+    assert.equal((await get('/')).status, 200);
+    const robots = await get('/robots.txt');
+    assert.equal(robots.status, 200);
+    assert.match(await robots.text(), /Sitemap: https:\/\/.+\/sitemap\.xml/);
+    const map = await get('/sitemap.xml');
+    assert.equal(map.status, 200);
+    assert.match(map.headers.get('content-type'), /xml/);
   } finally { await s.close(); }
 });
 

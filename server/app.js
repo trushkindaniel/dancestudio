@@ -15,7 +15,21 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
+
+/* Один адрес на страницу для поисковиков: www.* → без www, /index.html → /, /privacy.html → /privacy.
+   Возвращает адрес для 301 или null. */
+function canonicalRedirect(req, url) {
+  const host = String(req.headers.host || '');
+  let pathname = url.pathname;
+  if (pathname === '/index.html') pathname = '/';
+  else if (pathname.endsWith('.html') && pathname !== '/404.html') pathname = pathname.slice(0, -5);
+  const wwwLess = host.toLowerCase().startsWith('www.') ? host.slice(4) : null;
+  if (!wwwLess && pathname === url.pathname) return null;
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || 'https';
+  return (wwwLess ? proto + '://' + wwwLess : '') + pathname + url.search;
+}
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -212,6 +226,8 @@ function createApp({ cfg, booking, calendar, payments = null, subs = null, auth 
       if (url.pathname === '/healthz') return send(res, 200, { ok: true });
       if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
+      const to = canonicalRedirect(req, url);
+      if (to) return send(res, 301, '', { Location: to });
       return serveStatic(req, res, url.pathname);
     } catch (e) {
       if (e instanceof AppError) return send(res, e.status, { error: e.code, message: e.message, fields: e.fields });
