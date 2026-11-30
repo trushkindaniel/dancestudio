@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка — Аренда зала 55</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f8f2eb">
+<link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/styles.css">
+<style>
+  body { background: var(--bg); }
+  .adm { max-width: 1040px; margin: 0 auto; padding: clamp(24px, 4vw, 44px) var(--gutter, 16px) 64px; }
+  .adm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 24px; }
+  .adm h1 { margin: 0; font-family: var(--font-serif); font-weight: 600; font-size: clamp(26px, 4vw, 34px); line-height: 1.2; color: var(--text); }
+  .adm h1 small { display: block; font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .adm-card { padding: clamp(18px, 3vw, 28px); border-radius: var(--r-lg, 20px); background: var(--surface); border: 1px solid var(--line); }
+  .adm-login { max-width: 420px; margin: 8vh auto 0; }
+  .adm-login h1 { margin-bottom: 18px; }
+  .adm-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 20px; }
+  .adm-bar .field { margin: 0; }
+  .adm-bar input[type="date"], .adm-bar select { min-height: 44px; }
+  input[type="date"], input[type="password"] { width: 100%; min-height: 48px; padding: 10px 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); font: inherit; color: var(--text); }
+  input[type="date"]:focus-visible, input[type="password"]:focus-visible { outline: 3px solid rgba(227, 175, 186, .45); border-color: var(--violet); }
+  .adm-nav { display: flex; gap: 8px; }
+  .adm-grow { flex: 1 1 auto; }
+  .day { margin-top: 26px; }
+  .day h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; font-family: var(--font-serif); font-weight: 600; font-size: 22px; line-height: 1.3; color: var(--text); text-align: left; }
+  .day h2::before { content: none; }
+  .day h2 span { font-family: var(--font-sans, inherit); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .day-empty { margin: 0; padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--line); color: var(--muted); font-size: 15px; }
+  .bk { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 6px 18px; align-items: center; padding: 14px 16px; margin-top: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-soft); }
+  .bk-time { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .bk-who { min-width: 0; }
+  .bk-name { font-weight: 700; }
+  .bk-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .bk-meta a { color: var(--violet); }
+  .bk-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.5; background: var(--surface-2); color: var(--muted); }
+  .tag.paid { background: #e8f4ec; color: #22663e; }
+  .tag.pending { background: #fbefdc; color: #8a5a1c; }
+  .tag.hold, .tag.reserved { background: #efe6f0; color: #6d4a72; }
+  .bk-side { display: flex; align-items: center; gap: 14px; }
+  .bk-sum { font-weight: 700; white-space: nowrap; }
+  .bk.other { grid-template-columns: 110px 1fr; background: transparent; border-style: dashed; color: var(--muted); }
+  .btn-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .msg { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; font-size: 15px; line-height: 1.5; }
+  .msg.ok { background: #e8f4ec; color: #22663e; border: 1px solid #bfdfca; }
+  .msg.bad { background: #fbe9ea; color: var(--danger); border: 1px solid #f0c4c7; }
+  .msg:empty { display: none; }
+  dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--text); box-shadow: 0 30px 80px -30px rgba(42, 33, 27, .45); }
+  dialog::backdrop { background: rgba(42, 33, 27, .45); }
+  .dlg { padding: clamp(20px, 4vw, 30px); }
+  .dlg h2::before { content: none; }
+  .dlg h2 { margin: 0 0 16px; font-family: var(--font-serif); font-weight: 600; font-size: 26px; line-height: 1.3; }
+  .dlg p { margin: 0 0 14px; line-height: 1.55; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .check { display: flex; align-items: flex-start; gap: 10px; margin: 6px 0 12px; font-weight: 600; font-size: 15px; line-height: 1.45; cursor: pointer; }
+  .check input { width: 20px; height: 20px; margin-top: 1px; flex: 0 0 auto; accent-color: var(--violet); }
+  .check small { display: block; font-weight: 400; color: var(--muted); }
+  .dlg-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  @media (max-width: 640px) {
+    .bk { grid-template-columns: 1fr; }
+    .bk-side { justify-content: space-between; }
+    .bk.other { grid-template-columns: 1fr; }
+    .row2 { grid-template-columns: 1fr; }
+    .adm-nav { width: 100%; }
+    .adm-nav .btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<main class="adm">
+  <!-- вход -->
+  <section id="loginView" class="adm-card adm-login" hidden>
+    <h1><small>Аренда зала 55</small>Вход в админку</h1>
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="pw">Пароль</label>
+        <input type="password" id="pw" autocomplete="current-password" required>
+        <p class="err" id="pwErr" role="alert"></p>
+      </div>
+      <button class="btn btn-block" type="submit">Войти</button>
+    </form>
+  </section>
+
+  <!-- брони -->
+  <section id="mainView" hidden>
+    <div class="adm-head">
+      <h1><small>Админка</small>Брони зала</h1>
+      <div class="adm-nav">
+        <button class="btn btn-sm" type="button" id="addBtn">Добавить бронь</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="logoutBtn">Выйти</button>
+      </div>
+    </div>
+
+    <div class="adm-bar">
+      <div class="field">
+        <label for="fromDate">С даты</label>
+        <input type="date" id="fromDate">
+      </div>
+      <div class="field">
+        <label for="days">Сколько дней</label>
+        <select id="days">
+          <option value="1">1 день</option>
+          <option value="7" selected>7 дней</option>
+          <option value="14">14 дней</option>
+          <option value="31">31 день</option>
+        </select>
+      </div>
+      <div class="adm-nav">
+        <button class="btn btn-ghost btn-sm" type="button" id="prevBtn" aria-label="Раньше">←</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="todayBtn">Сегодня</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="nextBtn" aria-label="Позже">→</button>
+      </div>
+    </div>
+
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <div id="list" aria-busy="true"></div>
+  </section>
+</main>
+
+<!-- добавить бронь -->
+<dialog id="addDlg" aria-labelledby="addTitle">
+  <form id="addForm" class="dlg" novalidate>
+    <h2 id="addTitle">Новая бронь</h2>
+    <div class="field">
+      <label for="aDate">Дата</label>
+      <input type="date" id="aDate" required>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="aFrom">С</label>
+        <select id="aFrom"></select>
+      </div>
+      <div class="field">
+        <label for="aTo">До</label>
+        <select id="aTo"></select>
+      </div>
+    </div>
+    <p class="err" id="aHoursErr"></p>
+    <div class="field">
+      <label for="aName">Имя клиента</label>
+      <input type="text" id="aName" maxlength="80" autocomplete="off" required>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="aPhone">Телефон <span class="opt">необязательно</span></label>
+        <input type="tel" id="aPhone" maxlength="30" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="aEmail">Почта <span class="opt">необязательно</span></label>
+        <input type="email" id="aEmail" maxlength="120" autocomplete="off">
+      </div>
+    </div>
+    <div class="field">
+      <label for="aTotal">Сумма, ₽</label>
+      <input type="number" id="aTotal" min="0" step="1" inputmode="numeric">
+      <p class="hint" id="aTotalHint">Пусто — посчитается по тарифу.</p>
+    </div>
+    <div class="field">
+      <label for="aNote">Комментарий <span class="opt">необязательно</span></label>
+      <textarea id="aNote" maxlength="500" rows="2"></textarea>
+    </div>
+    <label class="check"><input type="checkbox" id="aPaid"> <span>Оплачено<small>Наличными, переводом или иначе, не через сайт. Без галочки бронь просто занимает время.</small></span></label>
+    <label class="check"><input type="checkbox" id="aNotify" disabled> <span>Отправить клиенту письмо<small>«Вы записаны в зал» с адресом, ключом и файлом для календаря. Нужна почта.</small></span></label>
+    <p class="msg bad" id="addErr" role="alert"></p>
+    <div class="dlg-actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-close>Отмена</button>
+      <button class="btn btn-sm" type="submit" id="addSubmit">Добавить</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- снять бронь -->
+<dialog id="cancelDlg" aria-labelledby="cancelTitle">
+  <form id="cancelForm" class="dlg" novalidate>
+    <h2 id="cancelTitle">Снять бронь</h2>
+    <p id="cancelText"></p>
+    <label class="check" id="refundWrap" hidden><input type="checkbox" id="cRefund"> <span id="refundLabel">Вернуть деньги</span></label>
+    <label class="check" id="cNotifyWrap"><input type="checkbox" id="cNotify"> <span>Написать клиенту, что бронь отменена<small id="cNotifyHint"></small></span></label>
+    <p class="msg bad" id="cancelErr" role="alert"></p>
+    <div class="dlg-actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-close>Не снимать</button>
+      <button class="btn btn-sm btn-danger" type="submit" id="cancelSubmit">Снять бронь</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/js/admin.js" defer></script>
+</body>
+</html>

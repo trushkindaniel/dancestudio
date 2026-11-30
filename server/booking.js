@@ -111,7 +111,7 @@ function createBookingService({ calendar, cfg, notify, payments = null, now = ()
    * Создать события одной брони в календаре (без оплаты). Вызывать под замком.
    * c — контакты клиента; status — pending (ждёт оплаты) или reserved (закреплено постоянной бронью).
    */
-  async function createEvents({ code, token, parts, c, status, expiresAt, extra = {}, icon, tail = [], consentAt }) {
+  async function createEvents({ code, token, parts, c, status, expiresAt, extra = {}, icon, tail = [], consentAt, byAdmin = false, colorId }) {
     const total = parts.reduce((t, r) => t + r.total, 0);
     const allLabels = parts.map((r) => { const lb = labels(r.date, r.first, r.last); return `${lb.dateLabel}, ${lb.timeLabel}`; });
     const at = consentAt || now().toISOString();
@@ -128,8 +128,9 @@ function createBookingService({ calendar, cfg, notify, payments = null, now = ()
           part: `${i + 1}/${parts.length}`,
           purpose: c.purposeLabel || '', people: c.people ? String(c.people) : '',
           pay: payments ? payments.provider : 'transfer',
-          // когда дано согласие на обработку ПДн и какая редакция текста (/consent) действовала
-          pdConsentAt: at, pdConsentDoc: CONSENT_VERSION,
+          // когда дано согласие на обработку ПДн и какая редакция текста (/consent) действовала.
+          // Бронь из админки клиент на сайте не оформлял — согласие не записываем.
+          ...(byAdmin ? {} : { pdConsentAt: at, pdConsentDoc: CONSENT_VERSION }),
           ...(expiresAt ? { expiresAt } : {}),
           ...extra,
         };
@@ -143,11 +144,12 @@ function createBookingService({ calendar, cfg, notify, payments = null, now = ()
             c.people ? `Человек: ${c.people}` : null,
             c.note ? `Комментарий: ${c.note}` : null,
             `К оплате за этот промежуток: ${r.total} ₽`,
-            `Согласие на обработку персональных данных: дано ${at.slice(0, 16).replace('T', ' ')} UTC, редакция ${CONSENT_VERSION}`,
+            byAdmin ? 'Добавлено администратором через админку сайта'
+              : `Согласие на обработку персональных данных: дано ${at.slice(0, 16).replace('T', ' ')} UTC, редакция ${CONSENT_VERSION}`,
             '',
             ...tail,
           ].filter((x) => x !== null).join('\n'),
-          colorId: cfg.pendingColorId,
+          colorId: colorId || cfg.pendingColorId,
           start: T.zonedToUtc(r.date, r.first, cfg.tz),
           end: T.zonedToUtc(r.date, r.last + 1, cfg.tz),
           localStart: T.localDateTime(r.date, r.first),

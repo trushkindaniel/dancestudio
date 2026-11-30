@@ -196,6 +196,60 @@ const templates = {
     });
     return { subject, text, html };
   },
+
+  /** Клиенту: администратор записал его в зал через админку. b.paid — оплата уже получена (наличные, перевод) */
+  clientAdminBooked(cfg, b) {
+    const ins = instructions(cfg, b);
+    const sumLabel = b.paid ? 'Оплачено' : 'К оплате';
+    const subject = `Вы записаны в зал: ${when(b)}`;
+    const text = `Здравствуйте, ${b.name}!
+
+Вы записаны в зал.
+
+Когда: ${when(b)}
+Адрес: ${cfg.venue.address}
+${sumLabel}: ${money(b.total)}
+Код брони: ${b.code}
+
+Как попасть в зал:
+${ins.text}
+
+Карта: ${cfg.venue.mapUrl}
+Вопросы и отмена: ${cfg.venue.phone}
+
+${cfg.studioName}`;
+    const html = layout(cfg, {
+      preheader: `Ключ: ${cfg.venue.keyPickup}, за несколько минут до начала`, title: 'Вы записаны в зал',
+      body: p(`Здравствуйте, ${esc(b.name)}!`) + table([
+        row('Когда', whenHtml(b)),
+        row('Адрес', esc(cfg.venue.address)),
+        row('Ключ', `${esc(cfg.venue.keyPickup)}, за несколько минут до начала`),
+        row(sumLabel, esc(money(b.total))),
+        row('Код брони', esc(b.code)),
+      ]) + ins.html + button(cfg.venue.mapUrl, 'Открыть на карте') +
+        p(`<span style="color:#7a6a5c;font-size:13px;">Добавьте аренду в календарь: файл во вложении. Вопросы и отмена — по телефону ${esc(nb(cfg.venue.phone))}.</span>`),
+    });
+    return { subject, text, html, attachments: [{ filename: `bron-${b.code}.ics`, content: icsEvent(cfg, b), contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }] };
+  },
+
+  /** Клиенту: администратор снял бронь. b.refunded — сумма возврата, если деньги вернули */
+  clientAdminCancelled(cfg, b) {
+    const subject = `Бронь ${b.code} отменена`;
+    const money1 = b.refunded ? `Мы вернули ${money(b.refunded)}: деньги придут тем же способом, обычно за несколько дней.` : '';
+    const text = `Здравствуйте, ${b.name}!
+
+Бронь ${b.code} (${when(b)}) отменена.${money1 ? '\n' + money1 : ''}
+Если это неожиданно или есть вопросы, позвоните нам: ${cfg.venue.phone}.
+
+${cfg.studioName}`;
+    const html = layout(cfg, {
+      preheader: money1 || `Бронь на ${when(b)} отменена`, title: `Бронь ${b.code} отменена`,
+      body: p(`Здравствуйте, ${esc(b.name)}!`) + p(`Бронь на ${esc(when(b))} отменена.`) +
+        (money1 ? p(`Мы вернули <b>${esc(money(b.refunded))}</b>: деньги придут тем же способом, обычно за несколько дней.`) : '') +
+        p(`Если это неожиданно или есть вопросы, позвоните нам: ${esc(nb(cfg.venue.phone))}.`),
+    });
+    return { subject, text, html };
+  },
 };
 
 

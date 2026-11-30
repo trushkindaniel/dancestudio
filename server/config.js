@@ -113,6 +113,12 @@ function buildConfig(env = process.env) {
       sessionDays: num(env, 'SESSION_DAYS', 30),
     },
 
+    // админка /admin: вход по паролю ADMIN_PASSWORD (пусто — админка выключена)
+    admin: {
+      password: env.ADMIN_PASSWORD || '',
+      sessionHours: num(env, 'ADMIN_SESSION_HOURS', 12),
+    },
+
     subscriptions: {
       enabled: env.SUBSCRIPTIONS === '1',
       weeks: num(env, 'SUB_WEEKS', 8),                 // на сколько недель вперёд закреплено время

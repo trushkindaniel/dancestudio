@@ -106,7 +106,7 @@ function serveStatic(req, res, pathname) {
   });
 }
 
-function createApp({ cfg, booking, calendar, payments = null, subs = null, auth = null, now = () => new Date(), log = console, trustProxy = false }) {
+function createApp({ cfg, booking, calendar, payments = null, subs = null, auth = null, admin = null, now = () => new Date(), log = console, trustProxy = false }) {
   const allow = createRateLimiter();
 
   const clientIp = (req) => {
@@ -180,6 +180,31 @@ function createApp({ cfg, booking, calendar, payments = null, subs = null, auth 
         if (!allow(`account:${ip}`, 60, 10 * 60_000)) throw new AppError(429, 'rate_limit', 'Слишком много запросов');
         return send(res, 200, await auth.account(req.headers.cookie));
       }
+    }
+
+    // Админка: вход по паролю, список броней, добавить и снять бронь
+    if (admin && pathname.startsWith('/api/admin/')) {
+      // защита от подделки запроса с чужого сайта: изменяющие запросы только со своей страницы
+      if (req.method !== 'GET') {
+        const origin = String(req.headers.origin || '');
+        const host = String(req.headers.host || '');
+        if (origin && origin.replace(/^https?:\/\//, '') !== host) throw new AppError(403, 'forbidden', 'Запрос не с сайта');
+      }
+      if (req.method === 'POST' && pathname === '/api/admin/login') {
+        if (!allow(`admin-login:${ip}`, 5, 15 * 60_000) || !allow('admin-login', 30, 15 * 60_000)) throw new AppError(429, 'rate_limit', 'Слишком много попыток входа. Подождите 15 минут.');
+        const r = admin.login(await readJson(req, 2000));
+        return send(res, 200, r.body, { 'Set-Cookie': r.cookies });
+      }
+      if (req.method === 'POST' && pathname === '/api/admin/logout') return send(res, 200, { ok: true }, { 'Set-Cookie': admin.logoutCookies() });
+      if (!allow(`admin:${ip}`, 300, 10 * 60_000)) throw new AppError(429, 'rate_limit', 'Слишком много запросов');
+      if (req.method === 'GET' && pathname === '/api/admin/bookings') {
+        return send(res, 200, await admin.list(req.headers.cookie, url.searchParams.get('from'), url.searchParams.get('days')));
+      }
+      if (req.method === 'POST' && pathname === '/api/admin/bookings') {
+        return send(res, 201, await admin.create(req.headers.cookie, await readJson(req)));
+      }
+      const ac = req.method === 'POST' && /^\/api\/admin\/bookings\/([A-Za-z0-9]{4})\/cancel$/.exec(pathname);
+      if (ac) return send(res, 200, await admin.cancel(req.headers.cookie, ac[1], await readJson(req, 2000)));
     }
 
     // Постоянная бронь: просмотр и отмена по ссылке из письма

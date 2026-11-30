@@ -13,6 +13,7 @@ const { createApp } = require('./app');
 const { createJsonStore } = require('./store');
 const { createSubscriptionService } = require('./subscriptions');
 const { createAuthService, loadSecret } = require('./auth');
+const { createAdminService } = require('./admin');
 const { seedDemoBusy } = require('./seed');
 
 // Сервер должен работать в одном экземпляре: защита от двойной брони и лимиты живут в памяти процесса.
@@ -54,7 +55,9 @@ async function main() {
   }
 
   const auth = createAuthService({ cfg, secret: loadSecret(cfg), accounts: createJsonStore(cfg.auth.accountsFile), notify, calendar, booking, subsStore });
-  const server = createApp({ cfg, booking, calendar, payments, subs, auth, trustProxy: process.env.TRUST_PROXY === '1' });
+  const admin = createAdminService({ cfg, secret: loadSecret(cfg), calendar, booking, payments, subs, notify });
+  if (!admin.enabled) console.log('[admin] Админка выключена: задайте ADMIN_PASSWORD в .env (не короче 10 символов).');
+  const server = createApp({ cfg, booking, calendar, payments, subs, auth, admin, trustProxy: process.env.TRUST_PROXY === '1' });
 
   const runSweep = () => booking.sweep()
     .then((r) => { if (r.paid || r.expired || r.errors) console.log('[sweep]', r); })

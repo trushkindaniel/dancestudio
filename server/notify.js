@@ -111,6 +111,20 @@ function createNotifier(cfg, deps = {}) {
     async cancelled(b) {
       await telegramAdmin(`Клиент отменил бронь ${b.code} (${when(b)}).`);
     },
+    /** Админка: бронь добавлена. toClient — отправить клиенту письмо «вы записаны» */
+    async adminBooked(b, { toClient = false } = {}) {
+      await Promise.all([
+        toClient && b.email ? send(b.email, templates.clientAdminBooked(cfg, b)) : null,
+        telegramAdmin(`Бронь ${b.code} добавлена в админке: ${when(b)}, ${b.name}${b.phone ? ', ' + b.phone : ''}, ${b.total} ₽ (${b.paid ? 'оплачено' : 'без оплаты на сайте'}).`),
+      ]);
+    },
+    /** Админка: бронь снята. b.refunded — сумма возврата через ЮKassa */
+    async adminCancelled(b, { toClient = false } = {}) {
+      await Promise.all([
+        toClient && b.email ? send(b.email, templates.clientAdminCancelled(cfg, b)) : null,
+        telegramAdmin(`Бронь ${b.code} снята в админке: ${when(b)}, ${b.name}.${b.refunded ? ` Возврат ${b.refunded} ₽ через ЮKassa.` : ''}`),
+      ]);
+    },
   };
 }
 

@@ -490,7 +490,26 @@ function createSubscriptionService({ calendar, cfg, notify, payments, store, boo
     });
   }
 
-  return { book, tick, view, cancel, unbindCard, startBind, bindStatus, payNow, hooks: { onPaid, onDropped }, _process: process };
+  /** Админка: статус недели постоянной брони, к которой относятся события (или null) */
+  function weekStatus(evs) {
+    const priv = evs[0] && evs[0].private;
+    const sub = priv && priv.sub && store.get(priv.sub);
+    const w = sub && weekOf(sub, Number(priv.week));
+    return w ? w.status : null;
+  }
+
+  /** Админка сняла занятие постоянной брони (под замком, события уже удалены): неделю не списывать и не продлевать */
+  async function adminDropped(evs) {
+    const priv = evs[0].private;
+    const sub = priv.sub && store.get(priv.sub);
+    if (!sub) return;
+    const w = weekOf(sub, Number(priv.week));
+    if (w) w.status = 'released';
+    store.put(sub);
+    await onDropped(evs);   // первая неделя ещё не оплачена — постоянная бронь не оформилась
+  }
+
+  return { book, tick, view, cancel, unbindCard, startBind, bindStatus, payNow, weekStatus, adminDropped, hooks: { onPaid, onDropped }, _process: process };
 }
 
 module.exports = { createSubscriptionService };

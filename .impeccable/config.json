@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-11-30T11:55:59.816Z",
+        "reason": "Claude: в письмах нужны шрифты, которые есть в почтовых клиентах; веб-шрифт сайта в письмах не грузится"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/admin.html"
+        ],
+        "createdAt": "2026-11-30T11:56:00.077Z",
+        "reason": "Claude: админка повторяет палитру сайта из public/css/styles.css (крем как стены зала, описано в DESIGN.md)"
+      }
+    ]
+  }
+}
