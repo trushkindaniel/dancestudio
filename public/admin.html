@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/css/styles.css">
 <style>
   body { background: var(--bg); }
-  .adm { max-width: 1040px; margin: 0 auto; padding: clamp(24px, 4vw, 44px) var(--gutter, 16px) 64px; }
+  .adm { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 4vw, 44px) var(--gutter, 16px) 64px; }
   .adm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 24px; }
   .adm h1 { margin: 0; font-family: var(--font-serif); font-weight: 600; font-size: clamp(26px, 4vw, 34px); line-height: 1.2; color: var(--text); }
   .adm h1 small { display: block; font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
@@ -25,11 +25,11 @@
   input[type="date"]:focus-visible, input[type="password"]:focus-visible { outline: 3px solid rgba(227, 175, 186, .45); border-color: var(--violet); }
   .adm-nav { display: flex; gap: 8px; }
   .adm-grow { flex: 1 1 auto; }
-  .day { margin-top: 26px; }
-  .day h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; font-family: var(--font-serif); font-weight: 600; font-size: 22px; line-height: 1.3; color: var(--text); text-align: left; }
-  .day h2::before { content: none; }
-  .day h2 span { font-family: var(--font-sans, inherit); font-size: 13px; font-weight: 600; color: var(--muted); }
-  .day-empty { margin: 0; padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--line); color: var(--muted); font-size: 15px; }
+  .adm-day { margin-top: 26px; }
+  .adm-day h3 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; font-family: var(--font-serif); font-weight: 600; font-size: 22px; line-height: 1.3; color: var(--text); text-align: left; }
+  .adm-day h3::before { content: none; }
+  .adm-day h3 span { font-family: var(--font-sans, inherit); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .adm-day-empty { margin: 0; padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--line); color: var(--muted); font-size: 15px; }
   .bk { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 6px 18px; align-items: center; padding: 14px 16px; margin-top: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-soft); }
   .bk-time { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
   .bk-who { min-width: 0; }
@@ -61,7 +61,7 @@
   .check input { width: 20px; height: 20px; margin-top: 1px; flex: 0 0 auto; accent-color: var(--violet); }
   .check small { display: block; font-weight: 400; color: var(--muted); }
   .dlg-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-  .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .adm-hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
   @media (max-width: 640px) {
     .bk { grid-template-columns: 1fr; }
     .bk-side { justify-content: space-between; }
@@ -70,9 +70,32 @@
     .adm-nav { width: 100%; }
     .adm-nav .btn { flex: 1; }
   }
+  .adm-booking { margin-top: 8px; }
+  .adm-h2 { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 600; font-size: clamp(24px, 3vw, 30px); line-height: 1.3; color: var(--text); text-align: left; }
+  .adm-h2::before { content: none; }
+  .adm-sub { margin: 0 0 20px; max-width: 70ch; color: var(--muted); font-size: 15px; line-height: 1.55; }
+  .adm-list { margin-top: clamp(40px, 6vw, 64px); }
+  .adm-list .adm-h2 { margin-bottom: 16px; }
+  .summary .field { margin-top: 12px; }
+  .summary .check { margin-top: 12px; }
+  .summary .msg { margin: 12px 0 0; }
+  .summary #addSubmit { margin-top: 14px; }
+  .adm-booking { margin-top: 8px; }
+  .adm-h2 { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 600; font-size: clamp(24px, 3vw, 30px); line-height: 1.3; color: var(--text); text-align: left; }
+  .adm-h2::before { content: none; }
+  .adm-sub { margin: 0 0 20px; max-width: 70ch; color: var(--muted); font-size: 15px; line-height: 1.55; }
+  .adm-list { margin-top: clamp(40px, 6vw, 64px); }
+  .adm-list .adm-h2 { margin-bottom: 16px; }
+  .summary .field { margin-top: 12px; }
+  .summary .check { margin-top: 12px; }
+  .summary .msg { margin: 12px 0 0; }
+  .summary #addSubmit { margin-top: 14px; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 0c.8 6.6 5.4 11.2 12 12-6.6.8-11.2 5.4-12 12-.8-6.6-5.4-11.2-12-12C6.6 11.2 11.2 6.6 12 0z"/></symbol>
+</svg>
 
 <main class="adm">
   <!-- вход -->
@@ -89,89 +112,140 @@
   </section>
 
   <!-- брони -->
-  <section id="mainView" hidden>
+  <div id="mainView" hidden>
     <div class="adm-head">
       <h1><small>Админка</small>Брони зала</h1>
       <div class="adm-nav">
-        <button class="btn btn-sm" type="button" id="addBtn">Добавить бронь</button>
+        <a class="btn btn-ghost btn-sm" href="#list">К списку броней</a>
         <button class="btn btn-ghost btn-sm" type="button" id="logoutBtn">Выйти</button>
       </div>
     </div>
 
-    <div class="adm-bar">
-      <div class="field">
-        <label for="fromDate">С даты</label>
-        <input type="date" id="fromDate">
-      </div>
-      <div class="field">
-        <label for="days">Сколько дней</label>
-        <select id="days">
-          <option value="1">1 день</option>
-          <option value="7" selected>7 дней</option>
-          <option value="14">14 дней</option>
-          <option value="31">31 день</option>
-        </select>
-      </div>
-      <div class="adm-nav">
-        <button class="btn btn-ghost btn-sm" type="button" id="prevBtn" aria-label="Раньше">←</button>
-        <button class="btn btn-ghost btn-sm" type="button" id="todayBtn">Сегодня</button>
-        <button class="btn btn-ghost btn-sm" type="button" id="nextBtn" aria-label="Позже">→</button>
-      </div>
-    </div>
-
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
-    <div id="list" aria-busy="true"></div>
-  </section>
+
+    <!-- новая бронь: календарь как на главной -->
+    <section class="booking adm-booking" aria-labelledby="calTitle">
+      <h2 class="adm-h2" id="calTitle">Новая бронь</h2>
+      <p class="adm-sub">Отметьте часы в календаре, можно в разные дни. Занятые часы, ночь и прошлое — как у клиентов на сайте, но без их ограничений: с текущего часа, сколько угодно часов подряд, на год вперёд.</p>
+    <div class="book-grid">
+      <div class="cal-card">
+        <div class="cal-head">
+          <button class="icon-btn" id="prevWeek" type="button" aria-label="Предыдущая неделя">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <h3 id="weekLabel" aria-live="polite">Неделя</h3>
+          <button class="icon-btn" id="nextWeek" type="button" aria-label="Следующая неделя">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="notice" id="calError" role="alert" hidden>
+          <span id="calErrorText">Не удалось загрузить расписание.</span>
+          <button type="button" class="link-btn" id="calRetry">Повторить</button>
+        </div>
+
+        <!-- десктоп: сетка недели -->
+        <div class="week" id="weekGrid" role="group" aria-label="Календарь на неделю"></div>
+
+        <!-- телефон: один день за раз -->
+        <div class="day-view" id="dayView">
+          <div class="daytabs" id="dayTabs" role="tablist" aria-label="Дни недели"></div>
+          <div class="slotlist" id="slotList" role="group" aria-label="Часы выбранного дня"></div>
+        </div>
+
+        <ul class="legend" aria-label="Обозначения">
+          <li><i class="lg lg-day"></i>00:00–17:00</li>
+          <li><i class="lg lg-peak"></i>17:00–24:00</li>
+          <li><i class="lg lg-busy"></i>занято</li>
+          <li><i class="lg lg-sel"></i>ваш выбор</li>
+        </ul>
+      </div>
+
+        <aside class="summary" aria-label="Новая бронь">
+          <h3>Новая бронь</h3>
+          <div id="summaryEmpty" class="empty">
+            <svg class="spark" width="34" height="34" aria-hidden="true"><use href="#spark"/></svg>
+            <p>Нажмите на свободные часы в календаре, можно в разные дни.</p>
+          </div>
+          <form id="addForm" class="form" novalidate hidden>
+            <div class="chosen">
+              <p class="chosen-date" id="chosenDate"></p>
+              <p class="chosen-time" id="chosenTime"></p>
+              <ul class="lines" id="chosenLines"></ul>
+              <p class="total"><span>Итого по тарифу</span><b id="chosenTotal">0 ₽</b></p>
+              <p class="hint sel-note" id="selNote" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="aName">Имя клиента</label>
+              <input type="text" id="aName" maxlength="80" autocomplete="off" required>
+              <p class="err" id="aNameErr"></p>
+            </div>
+            <div class="field">
+              <label for="aPhone">Телефон <span class="opt">необязательно</span></label>
+              <input type="tel" id="aPhone" maxlength="30" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="aEmail">Почта <span class="opt">необязательно</span></label>
+              <input type="email" id="aEmail" maxlength="120" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="aTotal">Своя сумма, ₽ <span class="opt">необязательно</span></label>
+              <input type="number" id="aTotal" min="0" step="1" inputmode="numeric">
+              <p class="adm-hint">Пусто — по тарифу. Своя сумма делится по промежуткам.</p>
+            </div>
+            <div class="field">
+              <label for="aNote">Комментарий <span class="opt">необязательно</span></label>
+              <textarea id="aNote" maxlength="500" rows="2"></textarea>
+            </div>
+            <label class="check"><input type="checkbox" id="aPaid"> <span>Оплачено<small>Наличными, переводом или иначе, не через сайт. Без галочки бронь просто занимает время и сама не снимается.</small></span></label>
+            <label class="check"><input type="checkbox" id="aNotify" disabled> <span>Отправить клиенту письмо<small>«Вы записаны в зал»: адрес, ключ, файл для календаря. Нужна почта.</small></span></label>
+            <p class="msg bad" id="addErr" role="alert"></p>
+            <button class="btn btn-block" type="submit" id="addSubmit">Добавить бронь</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- список броней -->
+    <section class="adm-list" id="list" aria-labelledby="listTitle">
+      <h2 class="adm-h2" id="listTitle">Все брони</h2>
+      <div class="adm-bar">
+        <div class="field">
+          <label for="fromDate">С даты</label>
+          <input type="date" id="fromDate">
+        </div>
+        <div class="field">
+          <label for="days">Сколько дней</label>
+          <select id="days">
+            <option value="1">1 день</option>
+            <option value="7" selected>7 дней</option>
+            <option value="14">14 дней</option>
+            <option value="31">31 день</option>
+          </select>
+        </div>
+        <div class="adm-nav">
+          <button class="btn btn-ghost btn-sm" type="button" id="prevBtn" aria-label="Раньше">←</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="todayBtn">Сегодня</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="nextBtn" aria-label="Позже">→</button>
+        </div>
+      </div>
+      <div id="listBox" aria-busy="true"></div>
+    </section>
+  </div>
 </main>
 
-<!-- добавить бронь -->
-<dialog id="addDlg" aria-labelledby="addTitle">
-  <form id="addForm" class="dlg" novalidate>
-    <h2 id="addTitle">Новая бронь</h2>
-    <div class="field">
-      <label for="aDate">Дата</label>
-      <input type="date" id="aDate" required>
-    </div>
-    <div class="row2">
-      <div class="field">
-        <label for="aFrom">С</label>
-        <select id="aFrom"></select>
-      </div>
-      <div class="field">
-        <label for="aTo">До</label>
-        <select id="aTo"></select>
-      </div>
-    </div>
-    <p class="err" id="aHoursErr"></p>
-    <div class="field">
-      <label for="aName">Имя клиента</label>
-      <input type="text" id="aName" maxlength="80" autocomplete="off" required>
-    </div>
-    <div class="row2">
-      <div class="field">
-        <label for="aPhone">Телефон <span class="opt">необязательно</span></label>
-        <input type="tel" id="aPhone" maxlength="30" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="aEmail">Почта <span class="opt">необязательно</span></label>
-        <input type="email" id="aEmail" maxlength="120" autocomplete="off">
-      </div>
-    </div>
-    <div class="field">
-      <label for="aTotal">Сумма, ₽</label>
-      <input type="number" id="aTotal" min="0" step="1" inputmode="numeric">
-      <p class="hint" id="aTotalHint">Пусто — посчитается по тарифу.</p>
-    </div>
-    <div class="field">
-      <label for="aNote">Комментарий <span class="opt">необязательно</span></label>
-      <textarea id="aNote" maxlength="500" rows="2"></textarea>
-    </div>
-    <label class="check"><input type="checkbox" id="aPaid"> <span>Оплачено<small>Наличными, переводом или иначе, не через сайт. Без галочки бронь просто занимает время.</small></span></label>
-    <label class="check"><input type="checkbox" id="aNotify" disabled> <span>Отправить клиенту письмо<small>«Вы записаны в зал» с адресом, ключом и файлом для календаря. Нужна почта.</small></span></label>
-    <p class="msg bad" id="addErr" role="alert"></p>
+<!-- утвердить неоплаченную бронь -->
+<dialog id="approveDlg" aria-labelledby="approveTitle">
+  <form id="approveForm" class="dlg" novalidate>
+    <h2 id="approveTitle">Утвердить бронь</h2>
+    <p id="approveText"></p>
+    <label class="check"><input type="radio" name="apMode" value="paid" checked> <span>Оплачено<small>Клиент заплатил наличными, переводом или иначе. Если он всё же оплатит ещё и онлайн, сайт сам вернёт эти деньги.</small></span></label>
+    <label class="check" id="apHoldWrap"><input type="radio" name="apMode" value="hold"> <span>Оставить без оплаты<small>Бронь остаётся за клиентом и больше не снимется автоматически. Оплатит онлайн — станет оплаченной.</small></span></label>
+    <label class="check" id="apNotifyWrap"><input type="checkbox" id="apNotify"> <span>Отправить клиенту письмо «Вы записаны в зал»<small id="apNotifyHint"></small></span></label>
+    <p class="msg bad" id="approveErr" role="alert"></p>
     <div class="dlg-actions">
       <button class="btn btn-ghost btn-sm" type="button" data-close>Отмена</button>
-      <button class="btn btn-sm" type="submit" id="addSubmit">Добавить</button>
+      <button class="btn btn-sm" type="submit" id="approveSubmit">Утвердить</button>
     </div>
   </form>
 </dialog>
@@ -191,6 +265,7 @@
   </form>
 </dialog>
 
+<script src="/js/admin-calendar.js" defer></script>
 <script src="/js/admin.js" defer></script>
 </body>
 </html>

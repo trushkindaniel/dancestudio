@@ -205,6 +205,8 @@ function createApp({ cfg, booking, calendar, payments = null, subs = null, auth 
       }
       const ac = req.method === 'POST' && /^\/api\/admin\/bookings\/([A-Za-z0-9]{4})\/cancel$/.exec(pathname);
       if (ac) return send(res, 200, await admin.cancel(req.headers.cookie, ac[1], await readJson(req, 2000)));
+      const ap = req.method === 'POST' && /^\/api\/admin\/bookings\/([A-Za-z0-9]{4})\/approve$/.exec(pathname);
+      if (ap) return send(res, 200, await admin.approve(req.headers.cookie, ap[1], await readJson(req, 2000)));
     }
 
     // Постоянная бронь: просмотр и отмена по ссылке из письма

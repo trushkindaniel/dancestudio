@@ -27,7 +27,7 @@ function env(extra = {}) {
   const calendar = createMemoryCalendar();
   const payments = cfg.payment.provider === 'fake' ? createFakePayments(cfg) : null;
   const sent = [];
-  const notify = Object.fromEntries(['created', 'paid', 'expired', 'cancelled', 'refunded', 'adminBooked', 'adminCancelled']
+  const notify = Object.fromEntries(['created', 'paid', 'expired', 'cancelled', 'refunded', 'adminBooked', 'adminApproved', 'adminCancelled']
     .map((k) => [k, async (b, o) => sent.push([k, b, o])]));
   notify.subscription = async (kind, s) => sent.push(['sub:' + kind, s]);
   const log = { error() {}, log() {} };
@@ -266,5 +266,121 @@ test('HTTP: после 5 неверных паролей вход блокиру
   try {
     for (let i = 0; i < 5; i++) assert.equal((await post('нет')).status, 401);
     assert.equal((await post(PW)).status, 429);
+  } finally { await s.close(); }
+});
+
+/* ---------- много промежутков, как в календаре на сайте ---------- */
+
+test('добавить бронь на много часов в разные дни: один код, сумма по тарифу, без лимита 8 часов', async () => {
+  const e = env();
+  const ranges = [
+    { date: '2026-11-14', hours: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18] },   // 10 часов подряд
+    { date: '2026-11-12', hours: [12, 13] },
+    { date: '2026-11-20', hours: [20] },
+  ];
+  const r = await e.admin.create(e.cookie, { ranges, name: 'Студия Ритм', paid: true });
+  assert.equal(r.parts, 3);
+  const evs = await e.calendar.findAllByCode(r.code);
+  assert.deepEqual(evs.map((x) => [x.private.date, x.private.hours, x.private.part]).sort(), [
+    ['2026-11-12', '12-13', '1/3'], ['2026-11-14', '9-18', '2/3'], ['2026-11-20', '20-20', '3/3'],
+  ]);
+  // 12–13: 2×800; 9–18: 8×800 + 2×1000; 20: 1000
+  assert.equal(r.total, 1600 + 8400 + 1000);
+});
+
+test('своя сумма на бронь из нескольких промежутков делится по тарифу без потери рублей', async () => {
+  const e = env();
+  const r = await e.admin.create(e.cookie, { ranges: [{ date: '2026-11-12', hours: [12] }, { date: '2026-11-13', hours: [18] }], name: 'Ольга', total: 1001 });
+  const evs = await e.calendar.findAllByCode(r.code);
+  assert.equal(evs.reduce((x, ev) => x + Number(ev.private.total), 0), 1001);
+  assert.equal(r.total, 1001);
+});
+
+test('много промежутков: занятый, пересекающийся, с разрывом — ошибка, ничего не создано', async () => {
+  const e = env();
+  await e.admin.create(e.cookie, add());   // 13.11 18–20
+  const before = (await e.calendar.listBookings(at('2026-11-01', 0), at('2026-12-31', 0))).length;
+  await assert.rejects(e.admin.create(e.cookie, { name: 'Ольга', ranges: [{ date: '2026-11-12', hours: [12] }, { date: '2026-11-13', hours: [19] }] }),
+    (x) => x.status === 409 && /13 ноября 19:00–20:00/.test(x.message));
+  await assert.rejects(e.admin.create(e.cookie, { name: 'Ольга', ranges: [{ date: '2026-11-12', hours: [12, 13] }, { date: '2026-11-12', hours: [13] }] }),
+    (x) => x.status === 400);
+  await assert.rejects(e.admin.create(e.cookie, { name: 'Ольга', ranges: [{ date: '2026-11-12', hours: [12, 14] }] }), (x) => x.status === 400);
+  await assert.rejects(e.admin.create(e.cookie, { name: 'Ольга', ranges: [] }), (x) => x.status === 400);
+  const after = (await e.calendar.listBookings(at('2026-11-01', 0), at('2026-12-31', 0))).length;
+  assert.equal(after, before);
+});
+
+/* ---------- утвердить неоплаченную бронь ---------- */
+
+test('утвердить бронь с сайта «без оплаты»: сайт её не снимает, оплатит онлайн — станет оплаченной', async () => {
+  const e = env();
+  const r = await e.booking.book(valid({ date: '2026-11-13', hours: [12] }));
+  const [ev] = await e.calendar.findAllByCode(r.code);
+  const pid = ev.private.paymentId;
+  const a = await e.admin.approve(e.cookie, r.code, { paid: false, notifyClient: true });
+  assert.equal(a.status, 'hold');
+  const [held] = await e.calendar.findAllByCode(r.code);
+  assert.equal(held.private.status, 'hold');
+  assert.match(held.summary, /^📌 /);
+  assert.deepEqual(e.sent.at(-1).slice(0, 1), ['adminApproved']);
+  assert.deepEqual(e.sent.at(-1)[2], { toClient: true });
+
+  e.clock.now = new Date(NOW.getTime() + 3 * 3600_000);   // срок оплаты прошёл
+  await e.booking.sweep();
+  assert.equal((await e.calendar.findAllByCode(r.code)).length, 1, 'не снята');
+
+  e.payments._set(pid, 'succeeded');
+  assert.equal(await e.booking.syncPayment(pid), 'paid');
+  const [paidEv] = await e.calendar.findAllByCode(r.code);
+  assert.equal(paidEv.private.status, 'paid');
+  assert.equal(e.payments._refunds.length, 0);
+});
+
+test('утвердить бронь с сайта «оплачено»: ✅, а онлайн-оплата после этого возвращается автоматически', async () => {
+  const e = env();
+  const r = await e.booking.book(valid({ date: '2026-11-13', hours: [12] }));
+  const pid = (await e.calendar.findAllByCode(r.code))[0].private.paymentId;
+  await e.admin.approve(e.cookie, r.code, { paid: true });
+  const [ev] = await e.calendar.findAllByCode(r.code);
+  assert.equal(ev.private.status, 'paid');
+  assert.equal(ev.private.paymentId, '');
+  assert.equal(ev.private.prevPaymentId, pid);
+  assert.match(ev.summary, /^✅ /);
+  const l = await e.admin.list(e.cookie, '2026-11-13', 1);
+  assert.equal(l.dates[0].bookings[0].refundable, false, 'оплачено не через ЮKassa — возврат через сайт не предлагаем');
+
+  e.payments._set(pid, 'succeeded');
+  assert.equal(await e.booking.syncPayment(pid), 'refunded');
+  assert.deepEqual(e.payments._refunds.map((x) => x.id), [pid]);
+  assert.equal((await e.calendar.findAllByCode(r.code))[0].private.status, 'paid', 'бронь осталась');
+});
+
+test('утвердить бронь из админки «без оплаты» как оплаченную; нельзя: оплаченную, повторно, постоянную', async () => {
+  const e = env();
+  const r = await e.admin.create(e.cookie, add());
+  await assert.rejects(e.admin.approve(e.cookie, r.code, { paid: false }), (x) => x.status === 409);
+  await e.admin.approve(e.cookie, r.code, { paid: true });
+  assert.equal((await e.calendar.findAllByCode(r.code))[0].private.status, 'paid');
+  await assert.rejects(e.admin.approve(e.cookie, r.code, { paid: true }), (x) => x.status === 409);
+  await assert.rejects(e.admin.approve(e.cookie, 'ZZZZ', { paid: true }), (x) => x.status === 404);
+  await assert.rejects(e.admin.approve('', r.code, { paid: true }), (x) => x.status === 401);
+
+  const s = await e.booking.book({ ...valid({ ranges: [{ date: '2026-11-11', hours: [12] }] }), recurring: true, autopayConsent: true });
+  await assert.rejects(e.admin.approve(e.cookie, s.code, { paid: true }), (x) => x.status === 400);
+});
+
+test('HTTP: утвердить бронь', async () => {
+  const s = await startHttp();
+  const json = { 'Content-Type': 'application/json' };
+  try {
+    const login = await fetch(s.base + '/api/admin/login', { method: 'POST', headers: json, body: JSON.stringify({ password: PW }) });
+    const auth = { ...json, Cookie: login.headers.get('set-cookie').split(';')[0] };
+    const r = await s.booking.book(valid({ date: '2026-11-13', hours: [12] }));
+    const res = await fetch(s.base + `/api/admin/bookings/${r.code}/approve`, { method: 'POST', headers: auth, body: JSON.stringify({ paid: true }) });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).status, 'paid');
+    const page = await (await fetch(s.base + '/admin')).text();
+    assert.match(page, /id="weekGrid"/);
+    assert.match(page, /admin-calendar\.js/);
   } finally { await s.close(); }
 });

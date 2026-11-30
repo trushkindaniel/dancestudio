@@ -23,6 +23,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CODE_RE = /^[A-Z2-9]{4}$/;
 const MIN_PASSWORD = 10;
 const MAX_DAYS = 31;
+const MAX_RANGES = 60;
 const b64 = (s) => Buffer.from(s).toString('base64url');
 
 const STATUS_LABEL = {
@@ -133,13 +134,16 @@ function createAdminService({ cfg, secret, calendar, booking, payments = null, s
     return { from, days, today, openHour: cfg.openHour, closeHour: cfg.closeHour, refunds: Boolean(payments), dates: out };
   }
 
-  /** Добавить бронь. input: date, from, to (час конца, не включительно), name, phone, email, note, paid, total, notifyClient */
+  /**
+   * Добавить бронь: любые часы в разные дни, как в календаре на сайте, но без ограничений для клиентов
+   * (за час до начала, 8 часов подряд, 60 дней вперёд).
+   * input: ranges [{date, hours:[…]}] (или date+from+to — один промежуток), name, phone, email, note,
+   *        paid, total (своя сумма на всю бронь; пусто — по тарифу), notifyClient
+   */
   async function create(cookieHeader, input) {
     requireAdmin(cookieHeader);
     const src = input && typeof input === 'object' ? input : {};
     const f = {};
-    const date = typeof src.date === 'string' ? src.date : '';
-    const fromH = Number(src.from); const toH = Number(src.to);
     const name = String(src.name || '').trim();
     const phone = String(src.phone || '').trim();
     const email = String(src.email || '').trim().toLowerCase();
@@ -147,11 +151,33 @@ function createAdminService({ cfg, secret, calendar, booking, payments = null, s
     const paid = src.paid === true;
     const t = T.nowInTz(now(), cfg.tz);
 
-    if (!T.isDateKey(date)) f.date = 'Выберите дату';
-    else if (T.daysBetween(t.date, date) < 0) f.date = 'Дата уже прошла';
-    else if (T.daysBetween(t.date, date) > 366) f.date = 'Не дальше чем на год вперёд';
-    if (!Number.isInteger(fromH) || !Number.isInteger(toH) || fromH < 0 || toH > 24 || fromH >= toH) f.hours = 'Выберите время: начало раньше конца';
-    else if (date === t.date && toH * 60 <= t.minutes) f.hours = 'Это время уже прошло';
+    let rawRanges = src.ranges;
+    if (!Array.isArray(rawRanges) && src.date !== undefined) {
+      const a = Number(src.from); const b = Number(src.to);
+      const ok = Number.isInteger(a) && Number.isInteger(b) && a < b && b - a <= 24;
+      rawRanges = [{ date: src.date, hours: ok ? Array.from({ length: b - a }, (_, k) => a + k) : [] }];
+    }
+    const ranges = [];
+    if (!Array.isArray(rawRanges) || !rawRanges.length) f.hours = 'Выберите время в календаре';
+    else if (rawRanges.length > MAX_RANGES) f.hours = `За один раз не больше ${MAX_RANGES} промежутков`;
+    else {
+      for (const r of rawRanges) {
+        const date = r && typeof r.date === 'string' ? r.date : '';
+        const hours = Array.isArray(r && r.hours) ? r.hours.map(Number) : [];
+        if (!T.isDateKey(date)) { f.date = 'Неверная дата'; break; }
+        if (T.daysBetween(t.date, date) < 0) { f.date = 'Дата уже прошла'; break; }
+        if (T.daysBetween(t.date, date) > 366) { f.date = 'Не дальше чем на год вперёд'; break; }
+        const ok = hours.length > 0 && hours.every((h, i) => Number.isInteger(h) && h >= 0 && h < 24 && (i === 0 || h === hours[i - 1] + 1));
+        if (!ok) { f.hours = 'Выберите время: часы в промежутке идут подряд'; break; }
+        if (date === t.date && (hours[0] + 1) * 60 <= t.minutes) { f.hours = 'Это время уже прошло'; break; }
+        ranges.push({ date, hours });
+      }
+      const seen = new Set();
+      for (const r of ranges) for (const h of r.hours) {
+        if (seen.has(`${r.date}:${h}`)) f.hours = 'Промежутки пересекаются';
+        seen.add(`${r.date}:${h}`);
+      }
+    }
     if (name.length < 2 || name.length > 80) f.name = 'Имя: 2–80 символов';
     const digits = phone.replace(/\D/g, '');
     if (phone && (digits.length < 10 || digits.length > 15 || phone.length > 30)) f.phone = 'Введите телефон полностью или оставьте пустым';
@@ -164,15 +190,28 @@ function createAdminService({ cfg, secret, calendar, booking, payments = null, s
     }
     if (Object.keys(f).length) throw new AppError(400, 'validation', Object.values(f)[0], f);
 
-    const hours = Array.from({ length: toH - fromH }, (_, k) => fromH + k);
-    if (total === null) total = priceFor(hours, cfg).total;
+    ranges.sort((a, b) => (a.date === b.date ? a.hours[0] - b.hours[0] : a.date < b.date ? -1 : 1));
+    const parts = ranges.map((r) => ({ date: r.date, first: r.hours[0], last: r.hours[r.hours.length - 1], hours: r.hours, total: priceFor(r.hours, cfg).total }));
+    if (total !== null) {
+      // своя сумма на всю бронь: делим по промежуткам пропорционально тарифу, остаток — в последний
+      const base = parts.reduce((x, p) => x + p.total, 0);
+      const allHours = parts.reduce((x, p) => x + p.hours.length, 0);
+      let left = total;
+      parts.forEach((p, i) => {
+        p.total = i === parts.length - 1 ? left : Math.round(total * (base ? p.total / base : p.hours.length / allHours));
+        left -= p.total;
+      });
+    }
 
     return B.withLock(async () => {
-      const s = T.zonedToUtc(date, fromH, cfg.tz); const e = T.zonedToUtc(date, toH, cfg.tz);
-      const busy = await calendar.listBusy(s, e);
-      if (busy.some((b) => b.start < e && b.end > s)) throw new AppError(409, 'slot_taken', 'Это время уже занято. Обновите список и выберите другое.');
+      const taken = [];
+      for (const p of parts) {
+        const s = T.zonedToUtc(p.date, p.first, cfg.tz); const e = T.zonedToUtc(p.date, p.last + 1, cfg.tz);
+        const busy = await calendar.listBusy(s, e);
+        if (busy.some((b) => b.start < e && b.end > s)) taken.push(`${B.labels(p.date, 0, 0).dateLabel} ${T.hhmm(p.first)}–${T.hhmm(p.last + 1)}`);
+      }
+      if (taken.length) throw new AppError(409, 'slot_taken', `Уже занято: ${taken.join('; ')}. Обновите календарь и выберите другое время.`);
       const code = await B.uniqueCode();
-      const parts = [{ date, first: fromH, last: toH - 1, hours, total }];
       const { privs } = await B.createEvents({
         code, token: crypto.randomBytes(12).toString('hex'), parts,
         c: { name, phone, email, note },
@@ -185,7 +224,49 @@ function createAdminService({ cfg, secret, calendar, booking, payments = null, s
       });
       const d = B.describe(privs);
       await notify.adminBooked({ ...d, paid }, { toClient: src.notifyClient === true });
-      return { ok: true, code, whenLabel: d.whenLabel, total: d.total };
+      return { ok: true, code, whenLabel: d.whenLabel, total: d.total, parts: parts.length };
+    });
+  }
+
+  /**
+   * Утвердить неоплаченную бронь: ждёт оплату на сайте (pending) или добавлена «без оплаты» (hold).
+   * paid = true — «оплачено» (наличные, перевод): ✅. Онлайн-платёж отвязываем: если клиент всё же
+   *   заплатит онлайн, сайт сам вернёт эти деньги, как за оплату после снятия брони.
+   * paid = false — оставить без оплаты: 📌, сайт её больше не снимает. Заплатит онлайн — станет ✅.
+   * Постоянную бронь так не утвердить: она живёт оплатой с карты.
+   */
+  async function approve(cookieHeader, codeIn, input) {
+    requireAdmin(cookieHeader);
+    const code = String(codeIn || '').toUpperCase();
+    if (!CODE_RE.test(code)) throw new AppError(404, 'not_found', 'Бронь не найдена');
+    const src = input && typeof input === 'object' ? input : {};
+    const paid = src.paid === true;
+    return B.withLock(async () => {
+      const evs = await calendar.findAllByCode(code);
+      if (!evs.length) throw new AppError(404, 'not_found', 'Бронь не найдена: возможно, её уже сняли');
+      if (evs[0].private.sub) throw new AppError(400, 'is_sub', 'Постоянную бронь утвердить нельзя: она оплачивается с карты. Её можно только снять.');
+      if (evs.some((e) => e.private.status === 'paid')) throw new AppError(409, 'already_paid', 'Бронь уже оплачена');
+      if (!evs.every((e) => e.private.status === 'pending' || e.private.status === 'hold')) throw new AppError(409, 'bad_status', 'Эту бронь утвердить нельзя');
+      if (!paid && evs.every((e) => e.private.status === 'hold')) throw new AppError(409, 'already_hold', 'Бронь уже утверждена без оплаты');
+
+      const at = now().toISOString();
+      for (const e of evs) {
+        const priv = { ...e.private, status: paid ? 'paid' : 'hold', approvedAt: at };
+        delete priv.expiresAt;
+        if (paid) {
+          priv.paidAt = at; priv.paidOffline = '1';
+          if (priv.paymentId) { priv.prevPaymentId = priv.paymentId; priv.paymentId = ''; }
+        }
+        await calendar.patchEvent(e.id, {
+          summary: String(e.summary || '').replace(/^(⏳|📌)\s*/u, paid ? '✅ ' : '📌 '),
+          colorId: paid ? cfg.paidColorId : cfg.pendingColorId,
+          private: priv,
+        });
+      }
+      const d = B.describe(evs);
+      await notify.adminApproved({ ...d, paid }, { toClient: src.notifyClient === true });
+      log.log(`[admin] бронь ${code} утверждена: ${paid ? 'оплачено' : 'без оплаты'}`);
+      return { ok: true, code, status: paid ? 'paid' : 'hold' };
     });
   }
 
@@ -223,7 +304,7 @@ function createAdminService({ cfg, secret, calendar, booking, payments = null, s
     });
   }
 
-  return { enabled, login, logoutCookies, isAdmin, list, create, cancel, COOKIE };
+  return { enabled, login, logoutCookies, isAdmin, list, create, approve, cancel, COOKIE };
 }
 
 module.exports = { createAdminService };
