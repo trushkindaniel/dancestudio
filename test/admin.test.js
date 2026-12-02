@@ -20,7 +20,7 @@ const at = (date, hour) => T.zonedToUtc(date, hour, 'Europe/Moscow');
 function env(extra = {}) {
   const cfg = buildConfig({
     CALENDAR_DRIVER: 'memory', PAYMENT_PROVIDER: 'fake', STUDIO_TZ: 'Europe/Moscow', SLOT_HOURS: '1', SUBSCRIPTIONS: '1',
-    BASE_URL: 'https://site.test', ADMIN_PASSWORD: PW, ...extra,
+    BASE_URL: 'https://site.test', ADMIN_PASSWORD: PW, ADMIN_SESSION_HOURS: '12', ...extra,
   });
   const clock = { now: NOW };
   const now = () => clock.now;

@@ -116,7 +116,7 @@ function buildConfig(env = process.env) {
     // админка /admin: вход по паролю ADMIN_PASSWORD (пусто — админка выключена)
     admin: {
       password: env.ADMIN_PASSWORD || '',
-      sessionHours: num(env, 'ADMIN_SESSION_HOURS', 12),
+      sessionHours: num(env, 'ADMIN_SESSION_HOURS', 9600),
     },
 
     subscriptions: {
