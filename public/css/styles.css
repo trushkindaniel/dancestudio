@@ -156,6 +156,9 @@ h3 { font-family: var(--font-body); font-weight: 700; font-size: 18px; line-heig
 .top-phone svg { color: var(--violet); }
 .top-phone:hover { color: var(--violet); }
 /* значок личного кабинета; точка — вход выполнен */
+.top-tg { display: inline-grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); color: var(--violet); background: var(--surface); text-decoration: none; transition: border-color .2s, background .2s; }
+.top-tg:hover { border-color: var(--violet); background: var(--surface-2); }
+.top-tg:focus-visible { outline: 3px solid rgba(227, 175, 186, .45); outline-offset: 2px; }
 .top-account { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); color: var(--violet); background: var(--surface); text-decoration: none; transition: border-color .2s, color .2s, background .2s; }
 .top-account:hover { border-color: var(--violet); background: var(--surface-2); }
 .top-account:focus-visible { outline: 3px solid rgba(227, 175, 186, .45); outline-offset: 2px; }
@@ -572,18 +575,29 @@ dialog::backdrop { background: rgba(8, 6, 11, .8); }
   .top-phone span { display: none; }
   .top-phone { width: 44px; padding: 0; justify-content: center; border: 1px solid var(--line); }
 }
-@media (max-width: 900px) { .nav { display: none; } }
+@media (max-width: 1000px) { .nav { display: none; } }
 @media (max-width: 720px) {
   .brand .logo { font-size: 23px; white-space: nowrap; }
 }
 /* телефоны: логотип, телефон, личный кабинет и «Записаться» в одну строку */
-@media (max-width: 420px) {
+@media (max-width: 520px) {
   .top { padding: 6px 6px 6px 14px; gap: 8px; }
   .brand .logo { font-size: 20px; }
   .top-actions { gap: 6px; }
-  .top-phone, .top-account { width: 40px; height: 40px; min-height: 40px; }
+  .top-phone, .top-tg, .top-account { width: 40px; height: 40px; min-height: 40px; }
   .top-actions .btn-sm { min-height: 40px; padding: 0 13px; font-size: 14px; }
 }
+/* узкие телефоны: в шапке ещё и Telegram — уменьшаем значки и логотип, чтобы «Записаться» не уезжала за край */
+@media (max-width: 410px) {
+  .top { padding: 5px 5px 5px 12px; gap: 6px; }
+  .brand .logo { font-size: 17px; }
+  .top-actions { gap: 4px; }
+  .top-phone, .top-tg, .top-account { width: 36px; height: 36px; min-height: 36px; }
+  .top-phone svg, .top-tg svg, .top-account svg { width: 17px; height: 17px; }
+  .top-actions .btn-sm { min-height: 36px; padding: 0 11px; font-size: 13px; }
+}
+/* самые узкие экраны (320 px): Telegram остаётся в «Контактах» */
+@media (max-width: 340px) { .top-tg { display: none; } }
 
 /* сдвинутые до появления блоки не должны давать горизонтальную прокрутку */
 main, .foot { overflow-x: clip; }
